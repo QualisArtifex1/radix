@@ -156,6 +156,7 @@ footer{color:var(--mute);font-size:13px;padding:28px 0 36px}
     <li>Word forms count too: <i>conduct, conducts, conducted, conducting</i> each score a point.</li>
     <li>So do bonus words built on a listed word: <i>overproduce, miseducate</i>.</li>
     <li>Small typos are forgiven: <i>aqeduct</i> counts as <i>aqueduct</i>.</li>
+    <li>Your rank (Tīrō up to Sapiēns) comes from the main words only, so it reflects how well you know the root. Word forms and bonus words raise your score, not your rank.</li>
     <li>Wrong guesses cost nothing. Guess freely.</li>
     <li>When time runs out, see every word you missed and share your score.</li>
   </ul>
@@ -297,11 +298,13 @@ function finish(){
 
 function pt(w){return dict.get(w)||(forms.has(w)?1:0)}
 function score(){return st.found.reduce((a,w)=>a+pt(w),0)}
+// Rank measures root knowledge: main-word points only. Word forms and bonus words add to the score, not the rank.
+function rootPts(){return st.found.reduce((a,w)=>a+(dict.get(w)||0),0)}
 function rankFor(pts){let r=RANKS[0];for(const x of RANKS)if(pts>=Math.ceil(x[0]*maxPts))r=x;return r}
 function tierCounts(){const c=[[0,0],[0,0],[0,0]];for(const[w,t]of dict){c[t-1][1]++;if(st.found.includes(w))c[t-1][0]++}return c}
 
 function shareText(){
-  const pts=score(),r=rankFor(pts),c=tierCounts(),sq=["🟩","🟨","🟥"];
+  const pts=score(),r=rankFor(rootPts()),c=tierCounts(),sq=["🟩","🟨","🟥"];
   const lines=c.map(([f,n],i)=>{const k=n?Math.round(f/n*8):0;return sq[i].repeat(k)+"⬜".repeat(8-k)+` ${f}/${n}`});
   const link=/^https?:/.test(location.href)?"\n"+location.href.split("#")[0]:"";
   return`Radix No. ${num} · ${rootWord().toUpperCase()}\n🌱 ${st.found.length} words · ${pts} pts · ${r[1]}\n${lines.join("\n")}${link}`;
@@ -318,7 +321,7 @@ async function share(){
 function nextIn(){const n=new Date(),m=new Date(n.getFullYear(),n.getMonth(),n.getDate()+1);const s=Math.floor((m-n)/1000);return`${Math.floor(s/3600)}h ${Math.floor(s%3600/60)}m`}
 
 function results(){
-  const pts=score(),r=rankFor(pts),c=tierCounts(),s=store.get("radix-stats",{played:0,streak:0,best:0,max:0});
+  const pts=score(),r=rankFor(rootPts()),c=tierCounts(),s=store.get("radix-stats",{played:0,streak:0,best:0,max:0});
   const cols=["var(--c1)","var(--c2)","var(--c3)"];
   const tiers=c.map(([f,n],i)=>`<div class="tier"><span>${TN[i]}</span><div class="track"><div class="fill" style="width:${n?f/n*100:0}%;background:${cols[i]}"></div></div><span class="n">${f} / ${n} · ${i+1} pt</span></div>`).join("");
   const lists=[1,2,3].map(t=>{const ws=[...dict].filter(([,x])=>x===t).map(([w])=>w).sort();
@@ -327,7 +330,7 @@ function results(){
   $("results").innerHTML=`
   <div class="res-top">
     <div><div class="big-score">${pts}<small>points</small></div>
-      <div class="rank">${esc(r[1])}</div><div class="rank-sub">Rank: ${esc(r[2])} · ${st.found.filter(w=>dict.has(w)).length} of ${total} words found${st.found.some(w=>forms.has(w))?` · +${st.found.filter(w=>forms.has(w)).length} word forms and bonus words`:""}</div></div>
+      <div class="rank">${esc(r[1])}</div><div class="rank-sub">Rank: ${esc(r[2])}, from ${rootPts()} of ${maxPts} main-word points · ${st.found.filter(w=>dict.has(w)).length} of ${total} words found${st.found.some(w=>forms.has(w))?` · +${st.found.filter(w=>forms.has(w)).length} word forms and bonus words`:""}</div></div>
     <div class="tiers">${tiers}</div>
   </div>
   <div class="share-row"><button class="btn big" id="shareBtn" type="button">Share my score</button><span class="rank-sub">Next root in ${nextIn()}</span></div>
