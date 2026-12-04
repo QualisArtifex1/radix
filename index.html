@@ -102,9 +102,39 @@ dialog{border:0;border-radius:16px;max-width:520px;width:calc(100% - 32px);backg
 dialog::backdrop{background:rgb(0 0 0/.45)}
 dialog h3{font:700 24px Cinzel,serif;margin:0 0 8px}
 dialog ul{padding-left:20px}
+dialog{max-height:calc(100dvh - 32px);overflow:auto}
+/* How-to-play demo: a miniature, scripted round */
+.demo{border:1px solid var(--line);border-radius:14px;overflow:hidden;margin:4px 0 14px;font-size:13px}
+.demo .d-can{display:flex;flex-wrap:wrap;gap:6px;align-content:flex-end;min-height:92px;padding:10px 12px}
+.demo .leaf{font-size:13px;padding:4px 9px 4px 8px}
+.demo .leaf i{font-size:11px}
+.demo .d-soil{background:linear-gradient(var(--soil),var(--soil2));color:var(--soilink);position:relative;padding:14px 14px 12px}
+.demo .d-ground{position:absolute;left:0;right:0;top:0;height:4px;background:var(--c1)}
+.demo .d-drain{position:absolute;left:0;top:0;height:4px;background:var(--c2);width:0;transition:width .4s linear}
+.demo .d-row{display:flex;justify-content:space-between;align-items:flex-end;gap:10px}
+.demo .d-latin{font:800 28px/1 Cinzel,serif;transition:filter .5s}
+.demo .d-latin.hide{filter:blur(8px)}
+.demo .d-gloss{color:var(--soilmute);font-size:13px;margin-top:4px;min-height:1.4em}
+.demo .d-clock{font:700 24px/1 "DM Sans",sans-serif;font-variant-numeric:tabular-nums;text-align:right}
+.demo .d-clock small{display:block;font-size:11px;color:var(--soilmute);font-weight:600;margin-top:2px}
+.demo .d-input{display:flex;gap:8px;margin-top:10px}
+.demo .d-field{flex:1;background:#fff;color:#1d1b18;border-radius:9px;min-height:36px;padding:0 10px;display:flex;align-items:center;font-size:15px;border:2px solid var(--c2)}
+.demo .d-field.shake{animation:shake .3s}
+.demo .d-field::after{content:"";width:2px;height:18px;background:#1d1b18;margin-left:1px;animation:blink 1s steps(1) infinite}
+.demo .d-btn{background:var(--c1);color:#fff;border-radius:9px;min-height:36px;padding:0 14px;display:flex;align-items:center;font-weight:700;transition:transform .12s}
+.demo .d-btn.press{transform:scale(.92);filter:brightness(1.15)}
+.demo .d-toast{min-height:20px;margin-top:6px;color:var(--soilmute)}
+.demo .d-toast.good{color:#9be3ab}.demo .d-toast.bad{color:#ffb4a6}
+.demo .d-end{display:none;text-align:center;padding:6px 0 2px}
+.demo .d-end b{display:block;font:800 30px/1.1 Cinzel,serif}
+.demo .d-end span{color:var(--soilmute)}
+.demo.done .d-input,.demo.done .d-toast{display:none}.demo.done .d-end{display:block}
+.demo .d-cap{background:var(--panel);padding:9px 12px;font-weight:600;font-size:14px;min-height:2.6em;display:flex;align-items:center;gap:8px}
+.demo .d-cap em{font-style:normal;background:var(--c1);color:#fff;border-radius:999px;width:22px;height:22px;display:inline-grid;place-items:center;font-size:12px;flex:none}
+@keyframes blink{50%{opacity:0}}
 footer{color:var(--mute);font-size:13px;padding:28px 0 36px}
 @media(max-width:600px){#canopy{grid-template-columns:44px minmax(0,1fr);min-height:200px}#tree svg{width:44px}.res-top{grid-template-columns:1fr}.meta .hide-s{display:none}form .btn{padding:0 16px}}
-@media(prefers-reduced-motion:reduce){.leaf,.shake{animation:none}}
+@media(prefers-reduced-motion:reduce){.leaf,.shake,.demo .d-field::after{animation:none}}
 </style>
 </head>
 <body>
@@ -150,17 +180,24 @@ footer{color:var(--mute);font-size:13px;padding:28px 0 36px}
 <dialog id="help">
   <h3>How to play</h3>
   <p>Each day Radix shows one Latin word. You have <b>2 minutes</b> to type as many English words as you can that come from it.</p>
+  <div class="demo" id="demo" aria-hidden="true">
+    <div class="d-can" id="dCan"></div>
+    <div class="d-soil"><div class="d-ground"></div><div class="d-drain" id="dDrain"></div>
+      <div class="d-row"><div><div class="d-latin hide" id="dLatin">DŪCŌ</div><div class="d-gloss" id="dGloss"></div></div>
+        <div class="d-clock" id="dClock">2:00<small>time left</small></div></div>
+      <div class="d-input"><div class="d-field" id="dField"></div><div class="d-btn" id="dBtn">Begin</div></div>
+      <div class="d-toast" id="dToast"></div>
+      <div class="d-end"><b id="dScore">10 points</b><span id="dRank">Rank: Discipulus</span></div>
+    </div>
+    <div class="d-cap" id="dCap"><em>1</em><span>Press Begin to reveal today's Latin root.</span></div>
+  </div>
   <ul>
-    <li><b>dūcō</b> (to lead) grows <i>conduct, educate, produce, aqueduct</i> and dozens more.</li>
     <li>Common words score <b>1</b>, less obvious ones <b>2</b>, deep cuts <b>3</b>.</li>
-    <li>Word forms count too: <i>conduct, conducts, conducted, conducting</i> each score a point.</li>
-    <li>So do bonus words built on a listed word: <i>overproduce, miseducate</i>.</li>
-    <li>Small typos are forgiven: <i>aqeduct</i> counts as <i>aqueduct</i>.</li>
-    <li>Your rank (Tīrō up to Sapiēns) comes from the main words only, so it reflects how well you know the root. Word forms and bonus words raise your score, not your rank.</li>
-    <li>Wrong guesses cost nothing. Guess freely.</li>
-    <li>When time runs out, see every word you missed and share your score.</li>
+    <li>Word forms (<i>conducting</i>) and bonus words built on a listed word (<i>overproduce</i>) score <b>1</b> each.</li>
+    <li>Your rank (Tīrō up to Sapiēns) comes from the main words only, so it shows how well you know the root.</li>
+    <li>Small typos are forgiven, and wrong guesses cost nothing.</li>
   </ul>
-  <button class="btn" type="button" id="closeHelp">Got it</button>
+  <button class="btn" type="button" id="closeHelp" autofocus>Got it</button>
 </dialog>
 
 <script>
@@ -369,8 +406,52 @@ function start(saved){
 
 $("startBtn").onclick=begin;
 $("form").addEventListener("submit",e=>{e.preventDefault();if(st.phase!=="play")return;guess($("guess").value);$("guess").value="";});
-$("helpBtn").onclick=()=>$("help").showModal();
-$("closeHelp").onclick=()=>$("help").close();
+// ---- How-to-play demo: a scripted miniature round that loops while the dialog is open ----
+let demoRun=0;
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+async function demo(){
+  const id=++demoRun,alive=()=>id===demoRun&&$("help").open;
+  const D=$("demo"),can=$("dCan"),field=$("dField"),btn=$("dBtn"),toast=$("dToast"),clock=$("dClock"),drain=$("dDrain");
+  let secs=120,pts=0;
+  const cap=(n,t)=>{$("dCap").innerHTML=`<em>${n}</em><span>${t}</span>`};
+  const time=s=>{secs=s;clock.innerHTML=`${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}<small>${s?"time left":"time's up"}</small>`;drain.style.width=((1-s/120)*100)+"%"};
+  const press=async()=>{btn.classList.add("press");await wait(140);btn.classList.remove("press")};
+  const type=async w=>{field.textContent="";for(const ch of w){if(!alive())return;field.textContent+=ch;await wait(85)}await wait(250);await press()};
+  const leaf=(w,t,p,form)=>{pts+=p;can.insertAdjacentHTML("beforeend",`<span class="leaf t${t}${form?" form":""} new">${w}<i>+${p}</i></span>`)};
+  const say=(msg,cls)=>{toast.textContent=msg;toast.className="d-toast "+(cls||"")};
+  const plant=async(typed,w,t,p,msg,form)=>{await type(typed);if(!alive())return;field.textContent="";leaf(w,t,p,form);say(msg,"good");time(secs-6);await wait(1300)};
+  // reset
+  D.classList.remove("done");can.innerHTML="";field.textContent="";say("");btn.textContent="Begin";
+  $("dLatin").classList.add("hide");$("dGloss").textContent="";time(120);
+  cap(1,"Press Begin to reveal today's Latin root.");
+  await wait(1400);if(!alive())return;await press();btn.textContent="Plant";
+  $("dLatin").classList.remove("hide");$("dGloss").textContent="dūcō, dūcere · “to lead”";await wait(1500);if(!alive())return;
+  cap(2,"Type English words that come from it. Each one sprouts a leaf.");
+  await plant("conduct","conduct",1,1,"conduct +1");if(!alive())return;
+  await plant("educate","educate",1,1,"educate +1");if(!alive())return;
+  cap(3,"Harder words are worth more: gold 2, red 3.");
+  await plant("seduce","seduce",2,2,"seduce +2 · nice");if(!alive())return;
+  await plant("subdue","subdue",3,3,"subdue +3 · deep cut!");if(!alive())return;
+  cap(4,"Word forms count too, 1 point each.");
+  await plant("conducting","conducting",1,1,"conducting +1 · word form",true);if(!alive())return;
+  cap(5,"Small typos are forgiven.");
+  await plant("aqeduct","aqueduct",1,1,"aqueduct +1 (spelling fixed)");if(!alive())return;
+  cap(6,"Wrong guesses cost nothing. Guess freely!");
+  await type("duck");if(!alive())return;field.classList.remove("shake");void field.offsetWidth;field.classList.add("shake");say("“duck” isn't on today's list","bad");await wait(1500);field.textContent="";if(!alive())return;
+  cap(7,"When time runs out, see your score, your rank and every word you missed.");
+  for(let s=secs;s>=0;s-=4){if(!alive())return;time(Math.max(0,s));await wait(30)}
+  time(0);D.classList.add("done");$("dScore").textContent=pts+" points";$("dRank").textContent="Rank: Discipulus · then share it with friends";
+  await wait(3800);if(alive())demo();
+}
+function openHelp(){$("help").showModal();$("help").scrollTop=0;if(!matchMedia("(prefers-reduced-motion: reduce)").matches)demo();else{demoStatic()}}
+function demoStatic(){$("dLatin").classList.remove("hide");$("dGloss").textContent="dūcō, dūcere · “to lead”";$("dBtn").textContent="Plant";
+  $("dCan").innerHTML='<span class="leaf">conduct<i>+1</i></span><span class="leaf t2">seduce<i>+2</i></span><span class="leaf t3">subdue<i>+3</i></span><span class="leaf form">conducting<i>+1</i></span>';
+  $("dCap").innerHTML="<em>✓</em><span>Type English words from the root. Harder words score more; forms and fixed typos count.</span>"}
+$("helpBtn").onclick=openHelp;
+$("closeHelp").onclick=()=>{demoRun++;$("help").close()};
+$("help").addEventListener("close",()=>{demoRun++});
+// First visit: show how to play once.
+if(!store.get("radix-stats",null)&&!store.get("radix-game",null)&&!store.get("radix-seen-help",false)){store.set("radix-seen-help",true);setTimeout(openHelp,400)}
 window.claude?.hot?.snapshot?.(()=>st);
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??null);
 })();
