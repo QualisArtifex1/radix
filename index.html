@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Radix Daily</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=DM+Sans:opsz,wght@9..40,400;9..40,600;9..40,700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning game, bright but calm, made for a daily habit
+   IDEA a living plant: the Latin root sits in the soil, English words sprout above it as leaves
+   PICTURE the canopy of leaf-shaped word chips over a band of soil carved with the Roman-lettered root
+   COLOUR white sky, deep soil brown, leaf green dominant, gold and garnet for harder tiers
+   TYPE Cinzel (Roman inscription capitals) + DM Sans
+   LAYOUT one column: header, canopy, soil band with root, timer and input; results replace the canopy */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0f1410);--ink:light-dark(#1d1b18,#edf1ea);--mute:light-dark(#5d5a54,#a8b0a4);
+--line:light-dark(#e4e1da,#26302a);--panel:light-dark(#f6f5f1,#171e19);
+--soil:light-dark(#3b2619,#2a1b12);--soil2:light-dark(#2c1c12,#1d130c);--soilink:#f6ecdf;--soilmute:#c9b39d;
+--c1:light-dark(#2f8a45,#53b96a);--c1t:light-dark(#e3f3e6,#183522);
+--c2:light-dark(#a66f00,#e0ad3a);--c2t:light-dark(#fbf0d6,#3a2d10);
+--c3:light-dark(#a8243f,#ec6b86);--c3t:light-dark(#f9e1e6,#3c1822);
+--bad:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "DM Sans",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;cursor:pointer}
+.wrap{max-width:820px;margin:0 auto;padding:0 max(16px,4vw)}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:14px;border-bottom:1px solid var(--line)}
+.mark{font:800 26px/1 Cinzel,serif;letter-spacing:.04em;display:flex;align-items:center;gap:10px}
+.mark svg{width:28px;height:28px}
+.meta{display:flex;gap:16px;color:var(--mute);font-size:14px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.meta b{color:var(--ink);font-variant-numeric:tabular-nums}
+.ghost{background:none;border:1px solid var(--line);color:var(--ink);border-radius:999px;min-height:36px;padding:0 14px;font-size:14px}
+.ghost:hover{border-color:var(--mute)}
+#canopy{position:relative;min-height:260px;padding:20px 0 0;display:grid;grid-template-columns:72px minmax(0,1fr);gap:16px;align-items:end}
+#tree{align-self:end;height:100%;min-height:200px;display:flex;align-items:flex-end}
+#tree svg{width:72px;height:auto;overflow:visible}
+.leaves{display:flex;flex-wrap:wrap;gap:8px;align-content:flex-end;min-height:180px;padding-bottom:16px}
+.leaf.form{font-weight:500;font-style:italic}
+.leaf{display:inline-flex;align-items:center;gap:6px;padding:6px 12px 6px 10px;border-radius:16px 3px 16px 3px;background:var(--c1t);color:var(--ink);font-weight:600;font-size:15px}
+.leaf.new{animation:sprout .35s ease-out}
+.leaf i{font-style:normal;font-size:12px;font-weight:700;color:var(--c1)}
+.leaf.t2{background:var(--c2t)}.leaf.t2 i{color:var(--c2)}
+.leaf.t3{background:var(--c3t)}.leaf.t3 i{color:var(--c3)}
+.leaf.ex{opacity:.75}
+.empty{color:var(--mute);font-size:15px;margin:0 0 4px;flex-basis:100%}
+@keyframes sprout{from{transform:scale(.4) translateY(8px)}to{transform:none}}
+.soil{background:linear-gradient(var(--soil),var(--soil2));color:var(--soilink);border-radius:4px 4px 18px 18px;position:relative;padding:22px clamp(16px,4vw,36px) 24px}
+.ground{position:absolute;left:0;right:0;top:0;height:6px;background:var(--c1);border-radius:4px 4px 0 0}
+.drain{position:absolute;left:0;top:0;height:6px;background:var(--c2);border-radius:4px 0 0 0;width:0}
+.rootrow{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.latin{font:800 clamp(30px,6.4vw,52px)/1.05 Cinzel,serif;letter-spacing:.02em;text-wrap:balance}
+.latin.hide{filter:blur(12px);user-select:none}
+.parts{color:var(--soilmute);font-size:15px;margin-top:6px}
+.gloss{font-size:17px;margin-top:2px}
+.clock{font:700 clamp(30px,6vw,44px)/1 "DM Sans",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.clock small{display:block;font-size:13px;font-weight:600;color:var(--soilmute);margin-top:4px}
+.clock.low{color:#ffb4a6}
+form{display:flex;gap:10px;margin-top:18px}
+input#guess{flex:1;font-size:18px;min-height:52px;border-radius:12px;border:2px solid transparent;background:#fff;color:#1d1b18;padding:0 16px;outline:none}
+input#guess:focus{border-color:var(--c2)}
+input#guess:disabled{opacity:.6}
+.btn{min-height:52px;border:0;border-radius:12px;padding:0 22px;font-weight:700;font-size:17px;background:var(--c1);color:#fff}
+.btn:hover{filter:brightness(1.08)}
+.btn:focus-visible,.ghost:focus-visible{outline:3px solid var(--c2);outline-offset:2px}
+.btn.big{min-height:56px;padding:0 30px;font-size:18px}
+.toast{min-height:24px;margin-top:10px;font-size:15px;color:var(--soilmute)}
+.toast.good{color:#9be3ab}.toast.bad{color:#ffb4a6}
+.shake{animation:shake .3s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.scorebar{display:flex;gap:18px;flex-wrap:wrap;margin-top:6px;color:var(--soilmute);font-size:15px}
+.scorebar b{color:var(--soilink);font-variant-numeric:tabular-nums}
+#results{padding:28px 0 8px}
+.res-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:28px;align-items:center}
+.big-score{font:800 clamp(56px,12vw,88px)/1 Cinzel,serif}
+.big-score small{font:600 18px "DM Sans",sans-serif;color:var(--mute);margin-left:6px}
+.rank{font:700 24px/1.2 Cinzel,serif;margin-top:8px}
+.rank-sub{color:var(--mute);font-size:15px}
+.tiers{display:grid;gap:12px}
+.tier{display:grid;grid-template-columns:6.2em minmax(0,1fr) auto;gap:10px;align-items:center;font-size:15px}
+.track{height:14px;background:var(--panel);border-radius:8px;overflow:hidden}
+.fill{height:100%;border-radius:8px}
+.tier .n{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--mute)}
+.share-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px;align-items:center}
+.note{margin-top:28px;padding:16px 18px;background:var(--panel);border-radius:12px;font-size:16px}
+.note b{font-family:Cinzel,serif}
+h2{font:700 22px/1.2 Cinzel,serif;margin:30px 0 10px}
+.list{display:flex;flex-wrap:wrap;gap:6px}
+.list span{padding:4px 10px;border-radius:12px 2px 12px 2px;font-size:14px;background:var(--panel);color:var(--mute)}
+.list span.got{color:var(--ink);font-weight:600}
+.list.t1 span.got{background:var(--c1t)}.list.t2 span.got{background:var(--c2t)}.list.t3 span.got{background:var(--c3t)}
+.lh{font-size:14px;color:var(--mute);margin:14px 0 6px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:8px}
+.stat{background:var(--panel);border-radius:12px;padding:12px 14px}
+.stat b{display:block;font-size:26px;font-variant-numeric:tabular-nums}
+.stat span{font-size:13px;color:var(--mute)}
+#copybox{width:100%;min-height:150px;margin-top:10px;font:15px/1.4 ui-monospace,monospace;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:10px;display:none}
+dialog{border:0;border-radius:16px;max-width:520px;width:calc(100% - 32px);background:var(--bg);color:var(--ink);padding:24px}
+dialog::backdrop{background:rgb(0 0 0/.45)}
+dialog h3{font:700 24px Cinzel,serif;margin:0 0 8px}
+dialog ul{padding-left:20px}
+footer{color:var(--mute);font-size:13px;padding:28px 0 36px}
+@media(max-width:600px){#canopy{grid-template-columns:44px minmax(0,1fr);min-height:200px}#tree svg{width:44px}.res-top{grid-template-columns:1fr}.meta .hide-s{display:none}form .btn{padding:0 16px}}
+@media(prefers-reduced-motion:reduce){.leaf,.shake{animation:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="mark"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M14 15V3" stroke="var(--c1)" stroke-width="2.5" stroke-linecap="round"/><path d="M14 8c3-4 8-4 9-3-1 3-5 5-9 3z" fill="var(--c1)"/><path d="M14 11c-3-3-7-3-8-2 1 3 5 4 8 2z" fill="var(--c1)"/><path d="M14 15c0 4-3 6-7 9M14 15c0 4 3 6 7 9M14 15v10" stroke="var(--c2)" stroke-width="2" fill="none" stroke-linecap="round"/></svg>Radix</div>
+  <div class="meta"><span class="hide-s">No. <b id="num">–</b></span><span>Streak <b id="streak">0</b></span><button class="ghost" id="helpBtn" type="button">How to play</button></div>
+</header>
+
+<section id="canopy" aria-label="Words found">
+  <div id="tree"></div>
+  <div>
+    <div class="leaves" id="leaves"></div>
+  </div>
+</section>
+
+<section class="soil" aria-label="Today's root">
+  <div class="ground"></div><div class="drain" id="drain"></div>
+  <div class="rootrow">
+    <div>
+      <div class="latin hide" id="latin">RADIX</div>
+      <div class="parts" id="parts">Loading today's root…</div>
+      <div class="gloss" id="gloss"></div>
+    </div>
+    <div class="clock" id="clock">2:00<small>time left</small></div>
+  </div>
+  <div id="play">
+    <button class="btn big" id="startBtn" type="button" style="margin-top:18px" disabled>Begin · 2 minutes</button>
+  </div>
+  <form id="form" hidden autocomplete="off">
+    <input id="guess" type="text" inputmode="text" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Type an English derivative…" aria-label="English derivative" maxlength="30">
+    <button class="btn" type="submit">Plant</button>
+  </form>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="scorebar" id="scorebar" hidden><span>Score <b id="pts">0</b></span><span>Words <b id="cnt">0</b></span></div>
+</section>
+
+<section id="results" hidden></section>
+
+<footer>A new Latin root every day at midnight. Common words score 1, less obvious ones 2, deep cuts 3.</footer>
+</div>
+
+<dialog id="help">
+  <h3>How to play</h3>
+  <p>Each day Radix shows one Latin word. You have <b>2 minutes</b> to type as many English words as you can that come from it.</p>
+  <ul>
+    <li><b>dūcō</b> (to lead) grows <i>conduct, educate, produce, aqueduct</i> and dozens more.</li>
+    <li>Common words score <b>1</b>, less obvious ones <b>2</b>, deep cuts <b>3</b>.</li>
+    <li>Word forms count too: <i>conduct, conducts, conducted, conducting</i> each score a point.</li>
+    <li>So do bonus words built on a listed word: <i>overproduce, miseducate</i>.</li>
+    <li>Small typos are forgiven: <i>aqeduct</i> counts as <i>aqueduct</i>.</li>
+    <li>Wrong guesses cost nothing. Guess freely.</li>
+    <li>When time runs out, see every word you missed and share your score.</li>
+  </ul>
+  <button class="btn" type="button" id="closeHelp">Got it</button>
+</dialog>
+
+<script>
+(()=>{"use strict";
+const $=id=>document.getElementById(id);
+const DURATION=120;
+const EPOCH=Date.UTC(2026,11,1);
+const RANKS=[[0,"Tīrō","recruit"],[.04,"Discipulus","student"],[.1,"Scrība","scribe"],[.18,"Grammaticus","grammarian"],[.28,"Rhētor","orator"],[.4,"Magister","master"],[.55,"Sapiēns","sage"]];
+const TN=["Common","Uncommon","Rare"];
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let day=null,num=0,dict=new Map(),forms=new Map(),bonus=new Set(),near=new Set(),total=0,maxPts=0,st=null,tick=null;
+
+function today(){const n=new Date();return{y:n.getFullYear(),m:n.getMonth(),d:n.getDate()}}
+function dayKey(){const t=today();return Date.UTC(t.y,t.m,t.d)}
+function doy(){const t=today();return Math.round((Date.UTC(t.y,t.m,t.d)-Date.UTC(t.y,0,1))/864e5)}
+
+function tree(p){
+  const h=60+Math.min(1,p)*120,y0=200,top=y0-h;
+  const leaves=[];const n=Math.round(2+p*10);
+  for(let i=0;i<n;i++){const t=(i+1)/(n+1),y=y0-h*t,side=i%2?1:-1,s=7+t*6;
+    leaves.push(`<path d="M36 ${y} q${side*s} ${-s*1.4} ${side*s*2.2} ${-s*.4} q${-side*s} ${s*.9} ${-side*s*2.2} ${s*.4}z" fill="var(--c1)" opacity="${.65+t*.35}"/>`)}
+  $("tree").innerHTML=`<svg viewBox="0 0 72 204" aria-hidden="true"><path d="M36 ${y0} C35 ${y0-h*.5} 37 ${top+20} 36 ${top}" stroke="var(--c1)" stroke-width="4" fill="none" stroke-linecap="round"/>${leaves.join("")}<circle cx="36" cy="${top}" r="4" fill="var(--c2)"/></svg>`;
+}
+
+function variants(w){
+  const v=[w];const add=x=>{if(x&&x.length>2)v.push(x)};
+  if(w.endsWith("ies"))add(w.slice(0,-3)+"y");
+  if(w.endsWith("es"))add(w.slice(0,-2));
+  if(w.endsWith("s"))add(w.slice(0,-1));
+  if(w.endsWith("ied"))add(w.slice(0,-3)+"y");
+  for(const suf of["ed","ing"]){if(w.endsWith(suf)){const b=w.slice(0,-suf.length);add(b);add(b+"e");if(/(.)\1$/.test(b))add(b.slice(0,-1))}}
+  if(w.endsWith("d"))add(w.slice(0,-1));
+  if(w.endsWith("ily"))add(w.slice(0,-3)+"y");
+  if(w.endsWith("ly"))add(w.slice(0,-2));
+  return v;
+}
+
+function render(){
+  const found=st.found;let pts=0;
+  const last=st.phase==="play"?found[found.length-1]:null;
+  const chips=found.map(w=>{const t=pt(w);pts+=t;return`<span class="leaf t${dict.get(w)||1}${forms.has(w)?" form":""}${w===last?" new":""}">${esc(w)}<i>+${t}</i></span>`});
+  $("leaves").innerHTML=chips.length?chips.join(""):(st.phase==="ready"
+    ?`<p class="empty">Press Begin to reveal today's Latin root. Every English word you find sprouts here as a leaf.</p><span class="leaf ex">transport<i>+1</i></span><span class="leaf t2 ex">rapport<i>+2</i></span><span class="leaf t3 ex">purport<i>+3</i></span>`
+    :`<p class="empty">Your first word will sprout here.</p>`);
+  $("pts").textContent=pts;$("cnt").textContent=found.length;
+  tree(maxPts?pts/maxPts*2.5:0);
+  return pts;
+}
+
+function remaining(){return Math.max(0,Math.ceil((st.end-Date.now())/1000))}
+function fmt(s){return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")}
+function clock(){
+  const r=st.phase==="play"?remaining():st.phase==="ready"?DURATION:0;
+  $("clock").innerHTML=`${fmt(r)}<small>${st.phase==="done"?"time's up":"time left"}</small>`;
+  $("clock").classList.toggle("low",st.phase==="play"&&r<=15);
+  $("drain").style.width=((1-r/DURATION)*100)+"%";
+  if(st.phase==="play"&&r<=0)finish();
+}
+
+function rootWord(){return day.e.split(",")[0].trim()}
+function showRoot(){
+  $("latin").textContent=st.phase==="ready"?"RADIX":rootWord();
+  $("latin").classList.toggle("hide",st.phase==="ready");
+  if(st.phase==="ready"){$("parts").textContent="Today's root is hidden until you begin.";$("gloss").textContent="";}
+  else{$("parts").textContent=day.e;$("gloss").textContent="“"+day.m+"”";}
+}
+
+function begin(){
+  st={day:dayKey(),phase:"play",end:Date.now()+DURATION*1000,found:[],misses:0};
+  store.set("radix-game",st);setup();$("guess").focus();
+}
+
+function setup(){
+  showRoot();render();clock();
+  $("play").hidden=st.phase!=="ready";
+  $("form").hidden=st.phase!=="play";
+  $("scorebar").hidden=st.phase==="ready";
+  clearInterval(tick);
+  if(st.phase==="play")tick=setInterval(clock,250);
+  if(st.phase==="done")results();
+}
+
+function toast(msg,cls){const t=$("toast");t.textContent=msg;t.className="toast "+(cls||"")}
+
+// Spelling forgiveness: 1 letter off for 5-8 letter words, 2 for 9+ (swaps count as 1).
+function slack(n){return n<5?0:n<9?1:2}
+function osa(a,b){
+  const n=a.length,m=b.length;if(Math.abs(n-m)>2)return 9;
+  const d=[];for(let i=0;i<=n;i++){d.push([i]);for(let j=1;j<=m;j++)d[i][j]=i?0:j}
+  for(let i=1;i<=n;i++)for(let j=1;j<=m;j++){
+    d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]!==b[j-1]));
+    if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])d[i][j]=Math.min(d[i][j],d[i-2][j-2]+1)}
+  return d[n][m];
+}
+function fuzzy(vs){
+  // Never "fix" a real English word that just isn't on today's list (pride ≠ price).
+  if(vs.some(v=>near.has(v)))return null;
+  let best=null,bd=9;
+  for(const v of vs){if(v.length<5)continue;
+    for(const k of [...dict.keys(),...forms.keys()]){const s=slack(k.length);if(!s)continue;const e=osa(v,k);
+      if(e<=s&&e<bd){best=k;bd=e}}}
+  return best;
+}
+
+function guess(raw){
+  const w=raw.toLowerCase().replace(/[^a-z]/g,"");
+  if(!w)return;
+  const vs=variants(w);
+  let hit=(dict.has(w)||forms.has(w))?w:(vs.find(x=>dict.has(x))||vs.find(x=>forms.has(x))),fixed=false;
+  if(!hit){hit=fuzzy(vs);fixed=!!hit}
+  const box=$("guess");
+  const note=hit&&hit!==w?(fixed?` (spelling fixed from “${w}”)`:` (from “${w}”)`):"";
+  if(!hit){st.misses++;toast(`“${raw.trim()}” isn't on today's list`,"bad");box.classList.remove("shake");void box.offsetWidth;box.classList.add("shake");}
+  else if(st.found.includes(hit)){toast(hit===w?`Already planted: ${hit}`:`“${w}” counts as ${hit}, already planted`,"");}
+  else{st.found.push(hit);const t=pt(hit);toast(`${hit} +${t}${bonus.has(hit)?" · bonus word":forms.has(hit)?" · word form":t===3?" · deep cut!":t===2?" · nice":""}${note}`,"good");render();}
+  store.set("radix-game",st);
+}
+
+function finish(){
+  if(st.phase==="done")return;
+  st.phase="done";store.set("radix-game",st);
+  const s=store.get("radix-stats",{played:0,streak:0,best:0,last:null,max:0});
+  if(s.last!==st.day){
+    s.streak=(s.last===st.day-864e5)?s.streak+1:1;s.played++;s.last=st.day;
+    s.max=Math.max(s.max,s.streak);
+    s.best=Math.max(s.best,score());
+    store.set("radix-stats",s);
+  }
+  $("streak").textContent=s.streak;
+  toast("Time! Here's everything that grows from this root.","");
+  setup();
+  setTimeout(()=>$("results").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth",block:"start"}),60);
+}
+
+function pt(w){return dict.get(w)||(forms.has(w)?1:0)}
+function score(){return st.found.reduce((a,w)=>a+pt(w),0)}
+function rankFor(pts){let r=RANKS[0];for(const x of RANKS)if(pts>=Math.ceil(x[0]*maxPts))r=x;return r}
+function tierCounts(){const c=[[0,0],[0,0],[0,0]];for(const[w,t]of dict){c[t-1][1]++;if(st.found.includes(w))c[t-1][0]++}return c}
+
+function shareText(){
+  const pts=score(),r=rankFor(pts),c=tierCounts(),sq=["🟩","🟨","🟥"];
+  const lines=c.map(([f,n],i)=>{const k=n?Math.round(f/n*8):0;return sq[i].repeat(k)+"⬜".repeat(8-k)+` ${f}/${n}`});
+  const link=/^https?:/.test(location.href)?"\n"+location.href.split("#")[0]:"";
+  return`Radix No. ${num} · ${rootWord().toUpperCase()}\n🌱 ${st.found.length} words · ${pts} pts · ${r[1]}\n${lines.join("\n")}${link}`;
+}
+
+async function share(){
+  const text=shareText();
+  if(navigator.share&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({text});return}catch(e){if(e.name==='AbortError')return}}
+  try{await navigator.clipboard.writeText(text);$("shareBtn").textContent="Copied! Paste it anywhere";return}catch(e){}
+  const box=$("copybox");box.style.display="block";box.value=text;box.focus();box.select();
+  $("shareBtn").textContent="Select the text below and copy";
+}
+
+function nextIn(){const n=new Date(),m=new Date(n.getFullYear(),n.getMonth(),n.getDate()+1);const s=Math.floor((m-n)/1000);return`${Math.floor(s/3600)}h ${Math.floor(s%3600/60)}m`}
+
+function results(){
+  const pts=score(),r=rankFor(pts),c=tierCounts(),s=store.get("radix-stats",{played:0,streak:0,best:0,max:0});
+  const cols=["var(--c1)","var(--c2)","var(--c3)"];
+  const tiers=c.map(([f,n],i)=>`<div class="tier"><span>${TN[i]}</span><div class="track"><div class="fill" style="width:${n?f/n*100:0}%;background:${cols[i]}"></div></div><span class="n">${f} / ${n} · ${i+1} pt</span></div>`).join("");
+  const lists=[1,2,3].map(t=>{const ws=[...dict].filter(([,x])=>x===t).map(([w])=>w).sort();
+    return ws.length?`<div class="lh">${TN[t-1]} (${ws.length})</div><div class="list t${t}">${ws.map(w=>`<span class="${st.found.includes(w)?"got":""}">${esc(w)}</span>`).join("")}</div>`:""}).join("");
+  $("results").hidden=false;
+  $("results").innerHTML=`
+  <div class="res-top">
+    <div><div class="big-score">${pts}<small>points</small></div>
+      <div class="rank">${esc(r[1])}</div><div class="rank-sub">Rank: ${esc(r[2])} · ${st.found.filter(w=>dict.has(w)).length} of ${total} words found${st.found.some(w=>forms.has(w))?` · +${st.found.filter(w=>forms.has(w)).length} word forms and bonus words`:""}</div></div>
+    <div class="tiers">${tiers}</div>
+  </div>
+  <div class="share-row"><button class="btn big" id="shareBtn" type="button">Share my score</button><span class="rank-sub">Next root in ${nextIn()}</span></div>
+  <textarea id="copybox" readonly aria-label="Result text to copy"></textarea>
+  <h2>All ${total} accepted words for ${esc(rootWord())}</h2>
+  <p class="rank-sub" style="margin:0">Colored words are the ones you found. Grey ones are still out there. Word forms (<i>priced, pricing</i>) and bonus words built on these (<i>overprice</i>) score 1 point each on top.</p>
+  ${lists}
+  <div class="note"><b>${esc(rootWord())}</b> · ${esc(day.n||"")}</div>
+  <h2>Your record</h2>
+  <div class="stats"><div class="stat"><b>${s.played}</b><span>played</span></div><div class="stat"><b>${s.streak}</b><span>current streak</span></div><div class="stat"><b>${s.max||s.streak}</b><span>longest streak</span></div><div class="stat"><b>${s.best}</b><span>best score</span></div></div>`;
+  $("shareBtn").onclick=share;
+}
+
+// Each day's list ships scrambled in its own file (see build.py); only today's is fetched.
+const KEY=0x5A1DC0DE;
+function stream(a){return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return(t^t>>>14)>>>0}}
+function fname(i){return stream((KEY^Math.imul(i,2654435761))>>>0)().toString(16).padStart(8,"0")}
+function unscramble(i,txt){const ks=stream((KEY+i*40503+7)>>>0),b=Uint8Array.from(atob(txt.trim()),c=>c.charCodeAt(0)^(ks()&255));return JSON.parse(new TextDecoder().decode(b))}
+
+function start(saved){
+  const i=doy()%365;
+  fetch("d/"+fname(i)+".txt").then(r=>{if(!r.ok)throw 0;return r.text()}).then(txt=>{
+    day=unscramble(i,txt);
+    num=Math.floor((dayKey()-EPOCH)/864e5)+1;$("num").textContent=num;
+    day.c.forEach(w=>dict.set(w,1));day.u.forEach(w=>{if(!dict.has(w))dict.set(w,2)});day.r.forEach(w=>{if(!dict.has(w))dict.set(w,3)});
+    near=new Set(day.x||[]);forms=new Map(Object.entries({...(day.b||{}),...(day.f||{})}).filter(([k])=>!dict.has(k)));bonus=new Set(Object.keys(day.b||{}));
+    total=dict.size;maxPts=[...dict.values()].reduce((a,b)=>a+b,0);
+    const g=saved&&saved.day?saved:store.get("radix-game",null);
+    st=(g&&g.day===dayKey())?g:{day:dayKey(),phase:"ready",found:[],misses:0};
+    if(st.phase==="play"&&remaining()<=0){st.phase="play";finish();return}
+    const s=store.get("radix-stats",{streak:0,last:null});
+    $("streak").textContent=(s.last===dayKey()||s.last===dayKey()-864e5)?s.streak:0;
+    $("startBtn").disabled=false;setup();
+  }).catch(()=>{$("parts").textContent="Couldn't load today's root. Check your connection and reload."});
+}
+
+$("startBtn").onclick=begin;
+$("form").addEventListener("submit",e=>{e.preventDefault();if(st.phase!=="play")return;guess($("guess").value);$("guess").value="";});
+$("helpBtn").onclick=()=>$("help").showModal();
+$("closeHelp").onclick=()=>$("help").close();
+window.claude?.hot?.snapshot?.(()=>st);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??null);
+})();
+</script>
+</body>
+</html>
